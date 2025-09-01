@@ -1,0 +1,5 @@
+---
+- hosts: wg
+  become: yes
+  roles:
+    - wireguard

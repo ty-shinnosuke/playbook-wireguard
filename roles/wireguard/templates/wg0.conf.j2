@@ -1,0 +1,12 @@
+[Interface]
+PrivateKey = {{ server_private_key }}
+Address = {{ wg_server_address }}
+ListenPort = {{ wg_listen_port }}
+PostUp   = iptables -A FORWARD -i %i -j ACCEPT; iptables -A FORWARD -o %i -j ACCEPT; iptables -t nat -A POSTROUTING -o {{ wg_ext_iface }} -j MASQUERADE
+PostDown = iptables -D FORWARD -i %i -j ACCEPT; iptables -D FORWARD -o %i -j ACCEPT; iptables -t nat -D POSTROUTING -o {{ wg_ext_iface }} -j MASQUERADE
+
+{% for p in wg_peers %}
+[Peer]
+PublicKey = {{ p.public_key }}
+AllowedIPs = {{ p.address }}
+{% endfor %}

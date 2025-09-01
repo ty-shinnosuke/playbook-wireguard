@@ -1,0 +1,10 @@
+wg_interface: wg0
+wg_server_address: 10.66.66.1/24
+wg_listen_port: 51820
+wg_ext_iface: "{{ ansible_default_ipv4.interface | default('ens5') }}"
+
+# --- クライアントの公開鍵とVPN内アドレスをここに追記する---
+wg_peers:
+  - name: hoge
+    public_key: "<クライアントの公開鍵>"
+    address: 10.66.66.2/32

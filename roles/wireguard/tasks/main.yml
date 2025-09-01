@@ -1,0 +1,60 @@
+---
+- name: Install WireGuard and tools
+  apt:
+    name:
+      - wireguard
+      - iptables-persistent
+      - net-tools
+    state: present
+    update_cache: yes
+  become: yes
+
+- name: Enable IP forwarding permanently
+  copy:
+    dest: /etc/sysctl.d/99-wg-forward.conf
+    content: "net.ipv4.ip_forward=1\n"
+    mode: "0644"
+  become: yes
+  notify: Reload sysctl
+
+- name: Create /etc/wireguard
+  file:
+    path: /etc/wireguard
+    state: directory
+    mode: "0700"
+  become: yes
+
+- name: Generate server key pair if missing
+  shell: |
+    umask 077
+    wg genkey | tee /etc/wireguard/privatekey | wg pubkey > /etc/wireguard/publickey
+  args:
+    creates: /etc/wireguard/privatekey
+  become: yes
+
+- name: Read server private key
+  slurp:
+    src: /etc/wireguard/privatekey
+  register: server_priv
+  become: yes
+
+- name: Register server private key fact
+  set_fact:
+    server_private_key: "{{ server_priv.content | b64decode | trim }}"
+
+- name: Deploy wg0.conf
+  template:
+    src: wg0.conf.j2
+    dest: "/etc/wireguard/{{ wg_interface }}.conf"
+    owner: root
+    group: root
+    mode: "0600"
+  become: yes
+  notify: Restart WireGuard
+
+- name: Enable and start WireGuard service
+  systemd:
+    name: "wg-quick@{{ wg_interface }}"
+    enabled: true
+    state: started
+  become: yes
